@@ -80,9 +80,9 @@ public class PenghitungUmurHelper {
                     JSONObject event = events.getJSONObject(i);
                     String year = event.getString("year");
                     String description = event.getString("description");
-
-                    String peristiwa = year + " - " + description;
-
+                    String translatedDescription = translateToIndonesian(description);
+                    String peristiwa = year + ": " + translatedDescription;
+                    
                     SwingUtilities.invokeLater(() ->
                             txtAreaPeristiwa.append(peristiwa + "\n"));
                 }
@@ -98,5 +98,39 @@ public class PenghitungUmurHelper {
             }
         }).start();
 
+    }
+    
+     // Menerjemahkan teks ke bahasa Indonesia
+    private String translateToIndonesian(String text) {
+    try {
+        String encoded = java.net.URLEncoder.encode(text, "UTF-8");
+        String urlString =
+            "https://api.mymemory.translated.net/get?q=" + encoded + "&langpair=en|id";
+
+        URL url = new URL(urlString);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("GET");
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+
+        BufferedReader in = new BufferedReader(
+                new InputStreamReader(conn.getInputStream(), "UTF-8")
+        );
+
+        StringBuilder content = new StringBuilder();
+        String line;
+        while ((line = in.readLine()) != null) {
+            content.append(line);
+        }
+
+        in.close();
+        conn.disconnect();
+
+        JSONObject json = new JSONObject(content.toString());
+
+        return json.getJSONObject("responseData").getString("translatedText");
+
+    } catch (Exception e) {
+        return text + " (Gagal diterjemahkan)";
+    }
     }
 }
